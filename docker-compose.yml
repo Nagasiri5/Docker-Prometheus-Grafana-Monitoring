@@ -1,0 +1,50 @@
+services:
+  webapp:
+    image: python:3.9
+    container_name: webapp
+    working_dir: /app
+    volumes:
+      - ./webapp:/app
+    command: python app.py
+    ports:
+      - "5000:5000"
+
+  # Windows-safe Node Exporter — no root filesystem access
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.7.0
+    container_name: node-exporter
+    ports:
+      - "9100:9100"
+    command:
+      - '--path.procfs=/proc'
+      - '--path.sysfs=/sys'
+      - '--collector.disable-defaults'
+      - '--collector.cpu'
+      - '--collector.meminfo'
+      - '--collector.filesystem'
+      - '--collector.netdev'
+      - '--collector.diskstats'
+      - '--no-collector.arp'
+      - '--no-collector.buddyinfo'
+      - '--no-collector.conntrack'
+      - '--no-collector.hwmon'
+      - '--no-collector.ipvs'
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - webapp
+      - node-exporter
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
